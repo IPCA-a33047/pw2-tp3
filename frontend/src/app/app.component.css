@@ -1,0 +1,4 @@
+.app-main-content {
+  min-height: calc(100vh - 108px);
+  width: 100%;
+}

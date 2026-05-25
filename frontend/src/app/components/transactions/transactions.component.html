@@ -1,0 +1,91 @@
+<div class="transactions-container">
+  <!-- Header -->
+  <div class="transactions-header">
+    <h1>Histórico de Transações</h1>
+    <p class="text-secondary">Consulte o registo completo de ordens de compra e venda executadas na sua conta.</p>
+  </div>
+
+  <!-- Filters Panel -->
+  <div class="filter-bar glass-panel">
+    <div class="search-box">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input 
+        type="text" 
+        class="search-input" 
+        placeholder="Filtrar por Símbolo..." 
+        [(ngModel)]="searchText"
+        (input)="applyFilters()">
+    </div>
+    
+    <!-- Type Filter Tabs -->
+    <div class="type-tabs">
+      <button 
+        type="button" 
+        class="tab-btn" 
+        [class.active]="selectedType === 'ALL'"
+        (click)="selectType('ALL')">
+        Todas
+      </button>
+      <button 
+        type="button" 
+        class="tab-btn" 
+        [class.active]="selectedType === 'BUY'"
+        (click)="selectType('BUY')">
+        Compras
+      </button>
+      <button 
+        type="button" 
+        class="tab-btn" 
+        [class.active]="selectedType === 'SELL'"
+        (click)="selectType('SELL')">
+        Vendas
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="glass-panel list-card">
+    <div class="table-container" *ngIf="filteredTransactions.length > 0; else noTransactions">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Data e Hora</th>
+            <th>Ativo</th>
+            <th>Operação</th>
+            <th class="text-right">Quantidade</th>
+            <th class="text-right">Preço Unitário</th>
+            <th class="text-right" style="padding-right: 24px;">Valor Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let tx of filteredTransactions">
+            <td class="tx-date">{{ tx.timestamp | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td class="tx-symbol font-bold">{{ tx.symbol }}</td>
+            <td>
+              <span class="badge" [ngClass]="tx.type === 'BUY' ? 'badge-green' : 'badge-red'">
+                {{ tx.type === 'BUY' ? 'COMPRA' : 'VENDA' }}
+              </span>
+            </td>
+            <td class="text-right font-bold">{{ tx.quantity }}</td>
+            <td class="text-right">${{ tx.price.toFixed(2) }}</td>
+            <td class="text-right font-bold" [ngClass]="tx.type === 'BUY' ? 'text-red' : 'text-green'" style="padding-right: 24px;">
+              {{ tx.type === 'BUY' ? '-' : '+' }}${{ (tx.quantity * tx.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #noTransactions>
+      <div class="empty-state">
+        <span class="material-symbols-outlined empty-icon font-light">receipt_long</span>
+        <h3>Nenhum registo encontrado</h3>
+        <p class="empty-text" *ngIf="transactions.length > 0; else absolutelyNone">Não há transações que correspondam aos filtros aplicados.</p>
+        <ng-template #absolutelyNone>
+          <p class="empty-text">Ainda não realizou nenhuma operação. Faça a sua primeira compra no Monitor!</p>
+        </ng-template>
+      </div>
+    </ng-template>
+  </div>
+</div>

@@ -1,0 +1,212 @@
+<div class="portfolio-container">
+  <!-- Portfolio Header -->
+  <div class="portfolio-header">
+    <div class="greeting-info">
+      <h1>A minha Carteira</h1>
+      <p class="text-secondary">Monitore os ativos que detém e execute ordens de compra e venda rapidamente.</p>
+    </div>
+    
+    <!-- Balance Summary Card -->
+    <div class="cash-card glass-panel">
+      <span class="cash-label">Saldo Virtual Disponível</span>
+      <h2 class="cash-value">${{ currentUser?.balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</h2>
+    </div>
+  </div>
+
+  <!-- Performance Summary Cards -->
+  <div class="summary-cards-grid grid grid-cols-3">
+    <!-- Card 1: Current Portfolio Value -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap primary-glow">
+        <span class="material-symbols-outlined icon-purple">account_balance_wallet</span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Valor de Mercado</span>
+        <h2 class="card-value">${{ portfolioSummary.totalPortfolioValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</h2>
+        <span class="card-sub-info text-muted">Valor atual dos ativos detidos</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Initial Invested -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap violet-glow">
+        <span class="material-symbols-outlined icon-violet">savings</span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Total Investido</span>
+        <h2 class="card-value">${{ portfolioSummary.totalInvestedValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</h2>
+        <span class="card-sub-info text-muted">Capital inicial alocado</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Combined Profit / Loss -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap" [ngClass]="portfolioSummary.totalProfitLoss >= 0 ? 'green-glow' : 'red-glow'">
+        <span class="material-symbols-outlined" [ngClass]="portfolioSummary.totalProfitLoss >= 0 ? 'icon-green' : 'icon-red'">
+          {{ portfolioSummary.totalProfitLoss >= 0 ? 'trending_up' : 'trending_down' }}
+        </span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Retorno Total (P/L)</span>
+        <h2 class="card-value" [ngClass]="portfolioSummary.totalProfitLoss >= 0 ? 'text-green' : 'text-red'">
+          ${{ portfolioSummary.totalProfitLoss.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+        </h2>
+        <span class="card-sub-info" [ngClass]="portfolioSummary.totalProfitLoss >= 0 ? 'text-green' : 'text-red'">
+          <span class="trend-indicator">{{ portfolioSummary.totalProfitLoss >= 0 ? '▲' : '▼' }}</span>
+          {{ portfolioSummary.totalProfitLossPercent.toFixed(2) }}%
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Holdings Grid / Table -->
+  <div class="glass-panel list-card">
+    <div class="list-header">
+      <h2>Ativos em Carteira</h2>
+      <span class="pulse-indicator" *ngIf="holdings.length > 0">
+        <span class="pulse-dot"></span>
+        Atualizações em tempo real (5s)
+      </span>
+    </div>
+
+    <div class="table-container" *ngIf="holdings.length > 0; else emptyHoldings">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Símbolo</th>
+            <th>Nome</th>
+            <th class="text-right">Ações</th>
+            <th class="text-right">Preço Médio</th>
+            <th class="text-right">Preço Atual</th>
+            <th class="text-right">Custo Total</th>
+            <th class="text-right">Valor Atual</th>
+            <th class="text-right">Ganho/Perda</th>
+            <th class="text-right" style="padding-right: 24px;">Negociar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let hold of holdings">
+            <td class="stock-symbol font-bold">{{ hold.symbol }}</td>
+            <td class="stock-name">{{ hold.name }}</td>
+            <td class="text-right font-bold">{{ hold.quantity }}</td>
+            <td class="text-right">${{ hold.averageBuyPrice.toFixed(2) }}</td>
+            <td 
+              class="text-right font-bold"
+              [ngClass]="{
+                'flash-up': flashStates[hold.symbol] === 'up',
+                'flash-down': flashStates[hold.symbol] === 'down'
+              }">
+              ${{ hold.currentPrice.toFixed(2) }}
+            </td>
+            <td class="text-right">${{ hold.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</td>
+            <td class="text-right font-bold">${{ hold.currentValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</td>
+            <td class="text-right">
+              <span class="badge" [ngClass]="hold.profitLoss >= 0 ? 'badge-green' : 'badge-red'">
+                {{ hold.profitLoss >= 0 ? '+' : '' }}{{ hold.profitLoss.toFixed(2) }} 
+                ({{ hold.profitLossPercent.toFixed(2) }}%)
+              </span>
+            </td>
+            <td class="text-right action-cell">
+              <button class="btn-trade buy" (click)="openTradeModal(hold, 'BUY')" title="Comprar mais ações">
+                <span class="material-symbols-outlined">add_shopping_cart</span>
+              </button>
+              <button class="btn-trade sell" (click)="openTradeModal(hold, 'SELL')" title="Vender ações">
+                <span class="material-symbols-outlined">sell</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #emptyHoldings>
+      <div class="empty-state">
+        <span class="material-symbols-outlined empty-icon">account_balance_wallet</span>
+        <h3>A sua carteira está vazia</h3>
+        <p class="empty-text">Ainda não possui investimentos em ações. Visite o Monitor para encontrar ativos.</p>
+        <a routerLink="/market" class="btn btn-primary mt-16">
+          <span class="material-symbols-outlined">search</span>
+          Explorar Ações
+        </a>
+      </div>
+    </ng-template>
+  </div>
+
+  <!-- Quick Trade Modal (BUY / SELL Dialog) -->
+  <div class="modal-backdrop" *ngIf="selectedHolding" (click)="closeTradeModal()">
+    <div class="modal-card glass-panel" (click)="$event.stopPropagation()">
+      <button class="modal-close-btn" (click)="closeTradeModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+
+      <div class="modal-header">
+        <span class="modal-tag" [ngClass]="tradeType === 'BUY' ? 'buy' : 'sell'">
+          {{ tradeType === 'BUY' ? 'Ordem de Compra' : 'Ordem de Venda' }}
+        </span>
+        <h2>{{ selectedHolding.symbol }}</h2>
+        <p class="company-name-detail">{{ selectedHolding.name }}</p>
+      </div>
+
+      <div class="modal-market-info">
+        <div class="info-block">
+          <span class="info-lbl">Preço de Mercado</span>
+          <span class="info-val font-bold">${{ selectedHolding.currentPrice.toFixed(2) }}</span>
+        </div>
+        <div class="info-block" *ngIf="tradeType === 'SELL'">
+          <span class="info-lbl">Ações Disponíveis</span>
+          <span class="info-val font-bold text-green">{{ selectedHolding.quantity }}</span>
+        </div>
+        <div class="info-block" *ngIf="tradeType === 'BUY'">
+          <span class="info-lbl">Saldo Disponível</span>
+          <span class="info-val font-bold text-green">${{ currentUser?.balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="success-alert-detail" *ngIf="tradeSuccess">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span>{{ tradeSuccess }}</span>
+      </div>
+      <div class="error-alert-detail" *ngIf="tradeError">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ tradeError }}</span>
+      </div>
+
+      <form (ngSubmit)="executeTrade()" class="modal-form">
+        <div class="form-group">
+          <label for="tradeQty" class="form-label">Quantidade de Ações</label>
+          <input 
+            type="number" 
+            id="tradeQty"
+            name="tradeQty"
+            class="form-control" 
+            placeholder="ex: 15" 
+            min="1"
+            [max]="tradeType === 'SELL' ? selectedHolding.quantity : null"
+            required
+            [(ngModel)]="tradeQuantity">
+        </div>
+
+        <div class="modal-estimation">
+          <span class="est-lbl">{{ tradeType === 'BUY' ? 'Total a Pagar' : 'Total a Receber' }}</span>
+          <span class="est-val font-bold" [ngClass]="tradeType === 'BUY' ? 'text-green' : 'text-blue'">
+            ${{ getEstimatedValue().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+          </span>
+        </div>
+
+        <button 
+          type="submit" 
+          class="btn w-full"
+          [ngClass]="tradeType === 'BUY' ? 'btn-success' : 'btn-danger'" 
+          [disabled]="isTrading || !tradeQuantity || tradeQuantity <= 0 || (tradeType === 'SELL' && tradeQuantity > selectedHolding.quantity)">
+          <span *ngIf="isTrading" class="spinner"></span>
+          <span *ngIf="!isTrading" class="flex align-center gap-8">
+            <span class="material-symbols-outlined">{{ tradeType === 'BUY' ? 'add_shopping_cart' : 'sell' }}</span>
+            {{ tradeType === 'BUY' ? 'Confirmar Compra' : 'Confirmar Venda' }}
+          </span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,107 @@
+<div class="login-container">
+  <!-- Glowing Background Orbs -->
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+
+  <div class="login-card glass-panel">
+    <!-- Header Logo -->
+    <div class="logo-section">
+      <span class="material-symbols-outlined logo-icon spin-slow">insights</span>
+      <h1 class="logo-text">Apex<span class="accent-text">Trade</span></h1>
+      <p class="tagline">Monitoramento e Gestão Inteligente de Ações</p>
+    </div>
+
+    <!-- Toggle Tabs -->
+    <div class="tabs">
+      <button 
+        type="button" 
+        class="tab-btn" 
+        [class.active]="isLoginMode" 
+        (click)="isLoginMode = true; errorMessage = ''">
+        Entrar
+      </button>
+      <button 
+        type="button" 
+        class="tab-btn" 
+        [class.active]="!isLoginMode" 
+        (click)="isLoginMode = false; errorMessage = ''">
+        Criar Conta
+      </button>
+    </div>
+
+    <!-- Error Alert -->
+    <div class="error-alert" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <!-- Auth Form -->
+    <form (ngSubmit)="onSubmit()" #authForm="ngForm">
+      <!-- Username Field (Only for Register) -->
+      <div class="form-group animate-field" *ngIf="!isLoginMode">
+        <label for="username" class="form-label">Nome de Utilizador</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined input-icon">person</span>
+          <input 
+            type="text" 
+            id="username" 
+            name="username" 
+            class="form-control input-with-icon" 
+            placeholder="ex: rubencouto" 
+            required 
+            [(ngModel)]="username">
+        </div>
+      </div>
+
+      <!-- Email Field -->
+      <div class="form-group">
+        <label for="email" class="form-label">Endereço de E-mail</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined input-icon">mail</span>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            class="form-control input-with-icon" 
+            placeholder="ex: nome@email.com" 
+            required 
+            [(ngModel)]="email">
+        </div>
+      </div>
+
+      <!-- Password Field -->
+      <div class="form-group">
+        <label for="password" class="form-label">Palavra-passe</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined input-icon">lock</span>
+          <input 
+            type="password" 
+            id="password" 
+            name="password" 
+            class="form-control input-with-icon" 
+            placeholder="Sua palavra-passe" 
+            required 
+            [(ngModel)]="password">
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" class="btn btn-primary w-full" [disabled]="isLoading">
+        <span *ngIf="isLoading" class="spinner"></span>
+        <span *ngIf="!isLoading">{{ isLoginMode ? 'Iniciar Sessão' : 'Registar Conta' }}</span>
+      </button>
+    </form>
+
+    <!-- Footer Switcher -->
+    <div class="card-footer">
+      <p *ngIf="isLoginMode">
+        Não tem uma conta? 
+        <a (click)="toggleMode()" class="toggle-link">Registe-se aqui</a>
+      </p>
+      <p *ngIf="!isLoginMode">
+        Já possui uma conta? 
+        <a (click)="toggleMode()" class="toggle-link">Inicie sessão</a>
+      </p>
+    </div>
+  </div>
+</div>

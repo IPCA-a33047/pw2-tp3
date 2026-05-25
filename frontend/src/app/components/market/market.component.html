@@ -1,0 +1,209 @@
+<div class="market-container">
+  <!-- Search & Sector Filters -->
+  <div class="filter-bar glass-panel">
+    <div class="search-box">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input 
+        type="text" 
+        class="search-input" 
+        placeholder="Pesquisar por Símbolo ou Empresa..." 
+        [(ngModel)]="searchText"
+        (input)="applyFilters()">
+    </div>
+    
+    <!-- Sector Chips -->
+    <div class="sector-chips">
+      <button 
+        *ngFor="let sector of sectors" 
+        type="button" 
+        class="chip-btn" 
+        [class.active]="selectedSector === sector"
+        (click)="selectSector(sector)">
+        {{ sector === 'All' ? 'Todos os Setores' : sector }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Primary Market Panels Split -->
+  <div class="market-content" [class.split-view]="selectedStock">
+    
+    <!-- Left panel: Stocks list -->
+    <div class="glass-panel list-card">
+      <div class="list-header">
+        <h2>Monitor de Ações</h2>
+        <span class="pulse-indicator">
+          <span class="pulse-dot"></span>
+          Simulação em tempo real (5s)
+        </span>
+      </div>
+
+      <div class="table-container">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Símbolo</th>
+              <th>Nome da Empresa</th>
+              <th class="text-right">Preço</th>
+              <th class="text-right">Variação</th>
+              <th>Setor</th>
+              <th class="text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr 
+              *ngFor="let stock of filteredStocks" 
+              (click)="selectStock(stock)"
+              [class.active-row]="selectedStock?.symbol === stock.symbol"
+              class="stock-row">
+              <td class="stock-symbol font-bold">{{ stock.symbol }}</td>
+              <td class="stock-name">{{ stock.name }}</td>
+              <td 
+                class="stock-price text-right font-bold" 
+                [ngClass]="{
+                  'flash-up': flashStates[stock.symbol] === 'up',
+                  'flash-down': flashStates[stock.symbol] === 'down'
+                }">
+                ${{ stock.price.toFixed(2) }}
+              </td>
+              <td class="stock-change text-right">
+                <span class="badge" [ngClass]="stock.change >= 0 ? 'badge-green' : 'badge-red'">
+                  {{ stock.change >= 0 ? '▲' : '▼' }} {{ Math.abs(stock.change).toFixed(2) }}%
+                </span>
+              </td>
+              <td class="stock-sector"><span class="sector-tag">{{ stock.sector }}</span></td>
+              <td class="text-right">
+                <button class="btn-view-chart" (click)="selectStock(stock); $event.stopPropagation()">
+                  <span class="material-symbols-outlined">analytics</span>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredStocks.length === 0">
+              <td colspan="6" class="no-results">Nenhuma ação encontrada para os filtros aplicados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right panel: Stock Details (Drawer / Split Panel) -->
+    <div class="glass-panel details-card animate-slide-in" *ngIf="selectedStock">
+      <!-- Close button -->
+      <button class="close-btn" (click)="closeDetails()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+
+      <!-- Stock Identity Header -->
+      <div class="details-header">
+        <div class="title-wrap">
+          <span class="sector-tag-detail">{{ selectedStock.sector }}</span>
+          <h2>{{ selectedStock.symbol }}</h2>
+          <p class="company-name-detail">{{ selectedStock.name }}</p>
+        </div>
+        <div class="price-wrap text-right">
+          <h2 class="price-value-detail">${{ selectedStock.price.toFixed(2) }}</h2>
+          <span class="badge" [ngClass]="selectedStock.change >= 0 ? 'badge-green' : 'badge-red'">
+            {{ selectedStock.change >= 0 ? '▲' : '▼' }} {{ Math.abs(selectedStock.change).toFixed(2) }}%
+          </span>
+        </div>
+      </div>
+
+      <!-- Real-Time History Chart (SVG Sparkline) -->
+      <div class="chart-container">
+        <div class="chart-wrapper">
+          <!-- Background Grid Lines -->
+          <svg width="100%" height="260" viewBox="0 0 600 260" class="svg-chart">
+            <defs>
+              <!-- Gradient fill -->
+              <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" [attr.stop-color]="selectedStock.change >= 0 ? '#10b981' : '#f43f5e'" stop-opacity="0.25"/>
+                <stop offset="100%" [attr.stop-color]="selectedStock.change >= 0 ? '#10b981' : '#f43f5e'" stop-opacity="0.0"/>
+              </linearGradient>
+              <!-- Glow Filter -->
+              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Grid Lines -->
+            <line x1="20" y1="20" x2="580" y2="20" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+            <line x1="20" y1="80" x2="580" y2="80" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+            <line x1="20" y1="140" x2="580" y2="140" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+            <line x1="20" y1="200" x2="580" y2="200" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+            <line x1="20" y1="240" x2="580" y2="240" stroke="rgba(255,255,255,0.03)" stroke-width="1" />
+
+            <!-- Min/Max Price Labels -->
+            <text x="25" y="35" fill="var(--text-muted)" font-size="10" font-weight="600">MAX: ${{ chartMaxPrice.toFixed(2) }}</text>
+            <text x="25" y="235" fill="var(--text-muted)" font-size="10" font-weight="600">MIN: ${{ chartMinPrice.toFixed(2) }}</text>
+
+            <!-- Filled area under line -->
+            <path [attr.d]="chartFillPath" fill="url(#chartGrad)" />
+
+            <!-- Price line -->
+            <polyline 
+              [attr.points]="chartPoints" 
+              fill="none" 
+              [attr.stroke]="selectedStock.change >= 0 ? '#10b981' : '#f43f5e'" 
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              filter="url(#glow)" />
+          </svg>
+        </div>
+        <div class="chart-timeline-labels">
+          <span>~3 min atrás</span>
+          <span>Tempo Real</span>
+        </div>
+      </div>
+
+      <!-- Quick Purchase Section -->
+      <div class="buy-section-detail glass-panel">
+        <h3>Executar Compra</h3>
+        <p class="section-desc">Adquira cotas desta ação instantaneamente.</p>
+
+        <!-- Alerts -->
+        <div class="success-alert-detail" *ngIf="buySuccess">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>{{ buySuccess }}</span>
+        </div>
+        <div class="error-alert-detail" *ngIf="buyError">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ buyError }}</span>
+        </div>
+
+        <form (ngSubmit)="buyStock()" class="buy-form">
+          <div class="order-inputs">
+            <div class="form-group flex-1">
+              <label for="buyQty" class="form-label">Quantidade de Ações</label>
+              <input 
+                type="number" 
+                id="buyQty"
+                name="buyQty"
+                class="form-control" 
+                placeholder="ex: 10" 
+                min="1"
+                required
+                [(ngModel)]="buyQuantity">
+            </div>
+            
+            <div class="cost-summary">
+              <span class="cost-label">Custo Estimado</span>
+              <span class="cost-value">${{ getEstimatedValue().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-success w-full" [disabled]="isBuying || !buyQuantity || buyQuantity <= 0">
+            <span *ngIf="isBuying" class="spinner"></span>
+            <span *ngIf="!isBuying" class="flex align-center gap-8">
+              <span class="material-symbols-outlined">shopping_cart</span>
+              Comprar Ações
+            </span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

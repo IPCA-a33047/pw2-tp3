@@ -1,0 +1,201 @@
+<div class="dashboard-container">
+  <!-- Greeting -->
+  <div class="dashboard-header">
+    <div class="greeting-info">
+      <h1>Olá, {{ currentUser?.username }}!</h1>
+      <p class="text-secondary">Aqui está o resumo financeiro da sua carteira de investimentos em tempo real.</p>
+    </div>
+    <div class="date-badge">
+      <span class="material-symbols-outlined">calendar_today</span>
+      <span>Simulação Ativa</span>
+    </div>
+  </div>
+
+  <!-- Summary Cards Grid -->
+  <div class="grid grid-cols-4 summary-grid">
+    <!-- Card 1: Net Worth -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap primary-glow">
+        <span class="material-symbols-outlined icon-purple">account_balance</span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Património Líquido</span>
+        <h2 class="card-value">${{ netWorth.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</h2>
+        <span class="card-sub-info" [ngClass]="portfolioSummary.totalProfitLoss >= 0 ? 'text-green' : 'text-red'">
+          <span class="trend-indicator">{{ portfolioSummary.totalProfitLoss >= 0 ? '▲' : '▼' }}</span>
+          {{ portfolioSummary.totalProfitLoss >= 0 ? '+' : '' }}${{ portfolioSummary.totalProfitLoss.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} 
+          ({{ portfolioSummary.totalProfitLossPercent.toFixed(2) }}%)
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 2: Cash Balance -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap green-glow">
+        <span class="material-symbols-outlined icon-green">payments</span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Saldo em Caixa (Cash)</span>
+        <h2 class="card-value">${{ currentUser?.balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</h2>
+        <span class="card-sub-info text-muted">Virtual e disponível para compra</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Portfolio Value -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap violet-glow">
+        <span class="material-symbols-outlined icon-violet">show_chart</span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Investimento em Ações</span>
+        <h2 class="card-value">${{ portfolioSummary.totalPortfolioValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</h2>
+        <span class="card-sub-info text-muted">Investimento inicial: ${{ portfolioSummary.totalInvestedValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Assets Owned -->
+    <div class="glass-panel summary-card">
+      <div class="card-icon-wrap orange-glow">
+        <span class="material-symbols-outlined icon-orange">folder_open</span>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Ativos na Carteira</span>
+        <h2 class="card-value">{{ holdings.length }}</h2>
+        <span class="card-sub-info text-muted">Empresas com participação</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Layout Panels -->
+  <div class="dashboard-content grid grid-cols-3">
+    <!-- Left panel: Portfolio Distribution (2 cols span) -->
+    <div class="glass-panel content-card col-span-2">
+      <div class="panel-header">
+        <h3 class="panel-title">Distribuição de Ativos</h3>
+        <p class="panel-subtitle">Percentagem correspondente de cada ação no seu património</p>
+      </div>
+
+      <div class="holdings-distribution" *ngIf="holdings.length > 0; else noHoldings">
+        <!-- Liquid Cash Distribution first -->
+        <div class="distribution-item">
+          <div class="item-meta">
+            <span class="item-name font-bold">Saldo Disponível (Cash)</span>
+            <span class="item-percent font-bold">{{ getHoldingPercentage(currentUser?.balance || 0).toFixed(1) }}%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar cash-bar" [style.width.%]="getHoldingPercentage(currentUser?.balance || 0)"></div>
+          </div>
+          <div class="item-val-sum">${{ currentUser?.balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div>
+        </div>
+
+        <!-- Stock Holdings Distribution -->
+        <div class="distribution-item" *ngFor="let hold of holdings">
+          <div class="item-meta">
+            <div class="item-identity">
+              <span class="item-symbol">{{ hold.symbol }}</span>
+              <span class="item-name">{{ hold.name }}</span>
+            </div>
+            <span class="item-percent">{{ getHoldingPercentage(hold.currentValue).toFixed(1) }}%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar asset-bar" [style.width.%]="getHoldingPercentage(hold.currentValue)"></div>
+          </div>
+          <div class="item-val-sum">
+            {{ hold.quantity }} {{ hold.quantity === 1 ? 'ação' : 'ações' }} · 
+            <span class="font-bold">${{ hold.currentValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noHoldings>
+        <div class="empty-state">
+          <span class="material-symbols-outlined empty-icon">pie_chart</span>
+          <p class="empty-text">Ainda não possui ações. Vá ao <a routerLink="/market">Monitor de Mercado</a> para começar a investir.</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Right panel: Quick tools & Highlights (1 col span) -->
+    <div class="flex flex-col gap-24">
+      <!-- Deposit Funds Panel -->
+      <div class="glass-panel content-card">
+        <div class="panel-header">
+          <h3 class="panel-title">Adicionar Fundos</h3>
+          <p class="panel-subtitle">Deposite saldo virtual para comprar mais ações</p>
+        </div>
+
+        <!-- Success Alert -->
+        <div class="success-alert" *ngIf="depositSuccess">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Depósito virtual efetuado com sucesso!</span>
+        </div>
+
+        <!-- Error Alert -->
+        <div class="error-alert-small" *ngIf="depositError">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ depositError }}</span>
+        </div>
+
+        <form (ngSubmit)="depositFunds()" class="deposit-form">
+          <div class="form-group">
+            <div class="input-wrapper">
+              <span class="material-symbols-outlined input-icon">attach_money</span>
+              <input 
+                type="number" 
+                name="depositAmount"
+                class="form-control input-with-icon" 
+                placeholder="Montante (ex: 5000)" 
+                min="1"
+                required
+                [(ngModel)]="depositAmount">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" [disabled]="isDepositing">
+            <span *ngIf="isDepositing" class="spinner"></span>
+            <span *ngIf="!isDepositing">Depositar Saldo</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Market Highlights (Gainers & Losers) -->
+      <div class="glass-panel content-card">
+        <div class="panel-header">
+          <h3 class="panel-title">Destaques do Mercado</h3>
+          <p class="panel-subtitle">Principais variações de preço simuladas</p>
+        </div>
+
+        <div class="highlights-container">
+          <!-- Top Gainers -->
+          <div class="highlight-section">
+            <h4 class="section-title text-green">
+              <span class="material-symbols-outlined header-icon text-green">trending_up</span>
+              Maiores Altas
+            </h4>
+            <div class="highlight-list">
+              <div class="highlight-item" *ngFor="let stock of topGainers">
+                <span class="hl-symbol">{{ stock.symbol }}</span>
+                <span class="hl-price">${{ stock.price.toFixed(2) }}</span>
+                <span class="hl-change badge badge-green">+{{ stock.change.toFixed(2) }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Losers -->
+          <div class="highlight-section">
+            <h4 class="section-title text-red">
+              <span class="material-symbols-outlined header-icon text-red">trending_down</span>
+              Maiores Baixas
+            </h4>
+            <div class="highlight-list">
+              <div class="highlight-item" *ngFor="let stock of topLosers">
+                <span class="hl-symbol">{{ stock.symbol }}</span>
+                <span class="hl-price">${{ stock.price.toFixed(2) }}</span>
+                <span class="hl-change badge badge-red">{{ stock.change.toFixed(2) }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

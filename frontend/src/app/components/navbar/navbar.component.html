@@ -1,0 +1,81 @@
+<!-- Real-Time Stock Ticker -->
+<div class="ticker-wrap" *ngIf="currentUser">
+  <div class="ticker">
+    <div class="ticker-item" *ngFor="let stock of tickerStocks">
+      <span class="ticker-symbol">{{ stock.symbol }}</span>
+      <span class="ticker-price">${{ stock.price.toFixed(2) }}</span>
+      <span class="ticker-change" [ngClass]="stock.change >= 0 ? 'trend-up' : 'trend-down'">
+        {{ stock.change >= 0 ? '▲' : '▼' }} {{ Math.abs(stock.change).toFixed(2) }}%
+      </span>
+    </div>
+    <!-- Duplicate list for seamless infinite scroll animation -->
+    <div class="ticker-item" *ngFor="let stock of tickerStocks">
+      <span class="ticker-symbol">{{ stock.symbol }}</span>
+      <span class="ticker-price">${{ stock.price.toFixed(2) }}</span>
+      <span class="ticker-change" [ngClass]="stock.change >= 0 ? 'trend-up' : 'trend-down'">
+        {{ stock.change >= 0 ? '▲' : '▼' }} {{ Math.abs(stock.change).toFixed(2) }}%
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Main Header / Navigation -->
+<header class="main-header">
+  <div class="header-container">
+    <!-- Brand Logo -->
+    <div class="brand" routerLink="/dashboard">
+      <span class="material-symbols-outlined logo-icon spin-slow">insights</span>
+      <span class="logo-text">Apex<span class="accent-text">Trade</span></span>
+    </div>
+
+    <!-- Navigation Tabs (Only if logged in) -->
+    <nav class="nav-links" *ngIf="currentUser">
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">dashboard</span>
+        <span>Painel</span>
+      </a>
+      <a routerLink="/market" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">monitoring</span>
+        <span>Monitor</span>
+      </a>
+      <a routerLink="/portfolio" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">account_balance_wallet</span>
+        <span>Carteira</span>
+      </a>
+      <a routerLink="/transactions" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">history</span>
+        <span>Histórico</span>
+      </a>
+    </nav>
+
+    <!-- User Section -->
+    <div class="user-section">
+      <ng-container *ngIf="currentUser; else authLinks">
+        <!-- Cash Balance -->
+        <div class="balance-display">
+          <span class="balance-label">Saldo Virtual</span>
+          <span class="balance-amount">${{ currentUser.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
+        </div>
+        
+        <!-- User Badge -->
+        <div class="user-profile">
+          <div class="avatar">
+            {{ currentUser.username.substring(0, 2).toUpperCase() }}
+          </div>
+          <span class="username">{{ currentUser.username }}</span>
+        </div>
+
+        <!-- Logout Button -->
+        <button class="logout-btn" (click)="logout()" title="Sair da Conta">
+          <span class="material-symbols-outlined">logout</span>
+        </button>
+      </ng-container>
+
+      <ng-template #authLinks>
+        <div class="auth-buttons">
+          <a routerLink="/login" class="login-link">Iniciar Sessão</a>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</header>
